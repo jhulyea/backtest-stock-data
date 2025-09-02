@@ -1,0 +1,52 @@
+import pandas as pd
+import numpy as np
+import os
+
+from pathlib import Path
+
+#to save results
+summary_path = "../results/summary.csv"
+os.makedirs("../results", exist_ok=True)
+
+#to add metrics
+def compute_metrics(strategy_name, ticker, returns):
+    cumulative_return = (returns + 1).prod() - 1
+    sharpe_ratio = (returns.mean() / returns.std()) * np.sqrt(252) if returns.std() != 0 else 0
+    volatility = returns.std() * np.sqrt(252)  
+
+    return {
+        "Strategy": strategy_name,
+        "Ticker": ticker,
+        "Cumulative Return": round(cumulative_return, 4),
+        "Sharpe Ratio": round(sharpe_ratio, 4),
+        "Volatility": round(volatility, 4)
+    }
+
+#list of backtest CSVs
+backtest_files = [
+    ("../results/AAPL_MA_returns.csv", "Simple MA Crossover", "AAPL"),
+    ("../results/AAPL_EMA_returns.csv", "EMA Crossover", "AAPL"),
+    ("../results/AAPL_meanreversion_returns.csv", "Mean Reversion", "AAPL"),
+    ("../results/GLD_MA_returns.csv", "Simple MA Crossover", "GLD"),
+    ("../results/GLD_EMA_returns.csv", "EMA Crossover", "GLD"),
+    ("../results/GLD_meanreversion_returns.csv", "Mean Reversion", "GLD")
+]
+
+results = []
+for file_path, strategy_name, ticker in backtest_files:
+    file_path = Path(file_path)
+    if not file_path.exists():
+        print(f"Warning: {file_path} does not exist. Skipping.")
+        continue
+    df = pd.read_csv(file_path, index_col=0, parse_dates=True)
+    if "Strategy Return" not in df.columns:
+        print(f"Warning: 'Strategy Return' not found in {file_path}. Skipping.")
+        continue
+    returns = df["Strategy Return"].dropna()
+    results.append(compute_metrics(strategy_name, ticker, returns))
+
+summary_df = pd.DataFrame(results)
+summary_df.to_csv(summary_path, index=False)
+
+print(f"Summary file saved to {summary_path}")
+print(summary_df)

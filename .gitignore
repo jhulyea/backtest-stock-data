@@ -1,0 +1,6 @@
+#python virtual environment
+venv/
+
+#bytecode
+__pycache__/
+*.pyc
